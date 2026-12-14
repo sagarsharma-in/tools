@@ -1,0 +1,96 @@
+---
+import ToolLayout from "../../tools/ToolLayout.astro";
+---
+<ToolLayout slug="spf">
+  <div class="tool-panel">
+    <form class="tool-form" id="spf-form">
+      <input
+        type="text"
+        class="tool-input"
+        id="spf-domain-input"
+        placeholder="Enter a domain (e.g. example.com)"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <input
+        type="text"
+        class="tool-input"
+        id="spf-record-input"
+        placeholder="Optional: paste a draft v=spf1 record to test"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button type="submit" class="btn btn--primary" id="spf-btn">Check SPF</button>
+    </form>
+    <p class="tool-hint">
+      Enter a domain to inspect its live TXT record, or paste a draft <code>v=spf1</code> string to count recursive DNS lookups before publishing.
+    </p>
+  </div>
+
+  <div id="spf-output" aria-live="polite"></div>
+
+  <div class="tool-panel" style="margin-top: 1.75rem;">
+    <h2 class="res-title" style="margin-top: 0;">SPF record builder &amp; merger</h2>
+    <p class="tool-hint" style="margin-top: 0; margin-bottom: 0.875rem;">
+      Select every service allowed to send mail for your domain to generate one valid <code>v=spf1</code> record (RFC 7208 forbids publishing multiple SPF records).
+    </p>
+
+    <div class="spf-grid" id="spf-builder-chips">
+      <label class="spf-chip"><input type="checkbox" value="include:spf.protection.outlook.com" /> Microsoft 365</label>
+      <label class="spf-chip"><input type="checkbox" value="include:_spf.google.com" /> Google Workspace</label>
+      <label class="spf-chip"><input type="checkbox" value="include:zoho.com" /> Zoho Mail (.com)</label>
+      <label class="spf-chip"><input type="checkbox" value="include:zoho.in" /> Zoho Mail (.in)</label>
+      <label class="spf-chip"><input type="checkbox" value="include:_spf.protonmail.ch" /> Proton Mail</label>
+      <label class="spf-chip"><input type="checkbox" value="include:spf.messagingengine.com" /> Fastmail</label>
+      <label class="spf-chip"><input type="checkbox" value="include:spf.titan.email" /> Titan Email</label>
+      <label class="spf-chip"><input type="checkbox" value="include:spf.privateemail.com" /> Namecheap Private Email</label>
+      <label class="spf-chip"><input type="checkbox" value="include:sendgrid.net" /> SendGrid</label>
+      <label class="spf-chip"><input type="checkbox" value="include:servers.mcsv.net" /> Mailchimp</label>
+      <label class="spf-chip"><input type="checkbox" value="include:mailgun.org" /> Mailgun</label>
+      <label class="spf-chip"><input type="checkbox" value="include:spf.brevo.com" /> Brevo (Sendinblue)</label>
+      <label class="spf-chip"><input type="checkbox" value="include:amazonses.com" /> Amazon SES</label>
+      <label class="spf-chip"><input type="checkbox" value="include:spf.mtasv.net" /> Postmark</label>
+      <label class="spf-chip"><input type="checkbox" value="include:mail.zendesk.com" /> Zendesk</label>
+      <label class="spf-chip"><input type="checkbox" value="include:email.freshdesk.com" /> Freshdesk</label>
+      <label class="spf-chip"><input type="checkbox" value="include:_spf.salesforce.com" /> Salesforce</label>
+      <label class="spf-chip"><input type="checkbox" value="include:shops.shopify.com" /> Shopify</label>
+      <label class="spf-chip"><input type="checkbox" value="include:a.spf.hubspotemail.net" /> HubSpot</label>
+      <label class="spf-chip"><input type="checkbox" value="include:spf.mandrillapp.com" /> Mandrill</label>
+      <label class="spf-chip"><input type="checkbox" value="include:_netblocks.mimecast.com" /> Mimecast</label>
+      <label class="spf-chip"><input type="checkbox" value="include:spf.smtp2go.com" /> SMTP2GO</label>
+      <label class="spf-chip"><input type="checkbox" value="mx" /> Allow domain MX (<code>mx</code>)</label>
+      <label class="spf-chip"><input type="checkbox" value="a" /> Allow web server IP (<code>a</code>)</label>
+    </div>
+
+    <div class="tool-form" style="margin-top: 0.75rem;">
+      <input
+        type="text"
+        class="tool-input"
+        id="spf-custom-mechs"
+        placeholder="Extra mechanisms (e.g. ip4:203.0.113.10 include:spf.example.net)"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <select class="tool-select tool-select--compact" id="spf-all-policy" aria-label="All mechanism policy">
+        <option value="~all">~all (SoftFail — recommended)</option>
+        <option value="-all">-all (HardFail — strict)</option>
+        <option value="?all">?all (Neutral — testing only)</option>
+      </select>
+    </div>
+
+    <div class="callout-code" id="spf-built-preview" style="margin-top: 0.875rem; padding: 0.65rem 0.85rem;">
+      v=spf1 ~all
+    </div>
+
+    <div class="act-row" style="margin-top: 0.75rem;">
+      <button type="button" class="act-btn act-btn--primary" id="spf-copy-btn">Copy SPF record</button>
+      <button type="button" class="act-btn" id="spf-test-built-btn">Validate built record (count lookups)</button>
+      <button type="button" class="act-btn" id="spf-clear-builder-btn">Reset builder</button>
+      <span id="spf-copy-status" style="font-size: 0.85rem; color: var(--ok); font-weight: 600;"></span>
+    </div>
+  </div>
+</ToolLayout>
+
+<script>
+  import "../../tools/scripts/spf.js";
+</script>

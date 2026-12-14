@@ -1,0 +1,68 @@
+---
+import Base from "../layouts/Base.astro";
+import "./tools.css";
+import catalog from "./catalog.json";
+
+const { slug } = Astro.props;
+const tool = catalog.find((t) => t.slug === slug);
+if (!tool) {
+  throw new Error(`Unknown tool slug: ${slug}`);
+}
+
+const title = `${tool.name} | Tools | Sagar Sharma`;
+const repoUrl = "https://github.com/sagarsharma-in/sagarsharma-tools";
+---
+<Base title={title} description={tool.summary}>
+  <nav class="tools-bar" aria-label="Diagnostic tools">
+    <div class="wrap tools-bar__inner">
+      <a class="tools-bar__link" href="/tools">All tools</a>
+      {catalog.map((item) => (
+        <a
+          class="tools-bar__link"
+          href={`/tools/${item.slug}`}
+          data-tool-link={item.acceptsDomain ? "domain" : undefined}
+          aria-current={item.slug === tool.slug ? "page" : undefined}
+        >
+          {item.short}
+        </a>
+      ))}
+    </div>
+  </nav>
+
+  <div class="wrap tool-shell">
+    <p class="tool-crumb">
+      <a href="/tools">Tools</a> / {tool.group} / {tool.name}
+    </p>
+
+    <header class="tool-head">
+      <h1 class="tool-head__title">{tool.name}</h1>
+      <p class="tool-head__lead">{tool.summary}</p>
+      <p class="tool-privacy-line">
+        <span><strong>Uses:</strong> {tool.services.join(" · ")}</span>
+        <span>·</span>
+        <a href="/privacy">Privacy</a>
+        <span>·</span>
+        <a href={repoUrl} target="_blank" rel="noopener">Source on GitHub</a>
+      </p>
+    </header>
+
+    <slot />
+  </div>
+
+  <div class="quiz-backdrop" id="admin-quiz-modal" role="dialog" aria-modal="true" aria-labelledby="quiz-title">
+    <div class="quiz-box">
+      <div class="quiz-kicker">Admin check</div>
+      <h2 id="quiz-title">Are you an Admin?! Then prove it!</h2>
+      <p class="quiz-q" id="quiz-question"></p>
+      <div class="quiz-opts" id="quiz-options"></div>
+      <div class="quiz-feedback" id="quiz-feedback" aria-live="polite"></div>
+      <button type="button" class="quiz-skip" id="quiz-skip-btn">skip</button>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import { initAdminQuiz, wireToolSwitcher } from "./client.js";
+  initAdminQuiz();
+  wireToolSwitcher();
+</script>

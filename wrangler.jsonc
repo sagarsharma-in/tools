@@ -1,0 +1,26 @@
+// Cloudflare settings for the /tools/api backend and live email test handler.
+// Tool pages themselves are built by the main website project using frontend/ from this repo.
+{
+  "name": "sagarsharma-tools",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-15",
+  "routes": [
+    { "pattern": "www.sagarsharma.in/tools/api*", "zone_name": "sagarsharma.in" },
+    { "pattern": "sagarsharma.in/tools/api*", "zone_name": "sagarsharma.in" }
+  ],
+  "kv_namespaces": [
+    { "binding": "EMAIL_TESTS", "id": "2d52d787365e4363a35e9b15d9adcf69" }
+  ],
+
+  // "npm run deploy:preview" publishes a separate test copy on workers.dev
+  "env": {
+    "preview": {
+      "name": "sagarsharma-tools-preview",
+      "routes": [],
+      "workers_dev": true,
+      "kv_namespaces": [
+        { "binding": "EMAIL_TESTS", "id": "2d52d787365e4363a35e9b15d9adcf69" }
+      ]
+    }
+  }
+}

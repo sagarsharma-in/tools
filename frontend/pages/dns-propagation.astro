@@ -1,0 +1,168 @@
+---
+import ToolLayout from "../../tools/ToolLayout.astro";
+---
+<ToolLayout slug="dns-propagation">
+  <div class="tool-panel">
+    <form class="tool-form" id="prop-form">
+      <input
+        type="text"
+        class="tool-input"
+        id="prop-domain-input"
+        placeholder="Enter domain or hostname (e.g. example.com or _dmarc.example.com)"
+        autocomplete="off"
+        spellcheck="false"
+        required
+      />
+      <select class="tool-select tool-select--compact" id="prop-type-select" aria-label="DNS record type">
+        <option value="A">A (IPv4 address)</option>
+        <option value="AAAA">AAAA (IPv6 address)</option>
+        <option value="CNAME">CNAME (Alias)</option>
+        <option value="MX">MX (Mail server)</option>
+        <option value="TXT">TXT (SPF / DMARC / verify)</option>
+        <option value="NS">NS (Nameservers)</option>
+        <option value="SOA">SOA (Start of authority)</option>
+        <option value="PTR">PTR (Reverse DNS)</option>
+        <option value="SRV">SRV (Service record)</option>
+        <option value="CAA">CAA (Certificate authority)</option>
+        <option value="DS">DS (Delegation signer)</option>
+        <option value="DNSKEY">DNSKEY (DNSSEC public key)</option>
+      </select>
+      <input
+        type="text"
+        class="tool-input"
+        id="prop-expected-input"
+        placeholder="Optional: expected value to match"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button type="submit" class="btn btn--primary" id="prop-btn">Check propagation</button>
+    </form>
+
+    <div class="tool-actions" style="margin-top: 0.75rem; justify-content: space-between; align-items: center;">
+      <label style="display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.875rem; color: var(--muted); cursor: pointer;">
+        <input type="checkbox" id="prop-cd-flag" />
+        <span>Bypass DNSSEC validation (<code>cd=1</code>)</span>
+      </label>
+
+      <div style="display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: var(--muted);">
+        <label for="prop-refresh-select">Auto-refresh:</label>
+        <select class="tool-select" id="prop-refresh-select" style="min-height: 2rem; padding: 0.25rem 0.6rem; flex: 0 0 auto; font-size: 0.85rem;">
+          <option value="0">Off</option>
+          <option value="30">Every 30s</option>
+          <option value="60">Every 60s</option>
+        </select>
+        <span id="prop-refresh-status" aria-live="off"></span>
+      </div>
+    </div>
+
+    <details style="margin-top: 0.85rem;" id="prop-scope-wrap">
+      <summary style="cursor: pointer; font-size: 0.875rem; font-weight: 600; color: var(--muted);">
+        Location scope: <span id="prop-scope-summary">Worldwide (30)</span>
+      </summary>
+      <div id="prop-scope-grid" style="display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.75rem;">
+        <button type="button" class="filter-pill is-active" data-scope="WORLD" data-scope-label="Worldwide (30)">Worldwide (30)</button>
+        <button type="button" class="filter-pill" data-scope="IN" data-scope-label="India">India</button>
+        <button type="button" class="filter-pill" data-scope="US" data-scope-label="United States">United States</button>
+        <button type="button" class="filter-pill" data-scope="CN" data-scope-label="China">China</button>
+        <button type="button" class="filter-pill" data-scope="DE" data-scope-label="Germany">Germany</button>
+        <button type="button" class="filter-pill" data-scope="GB" data-scope-label="United Kingdom">United Kingdom</button>
+        <button type="button" class="filter-pill" data-scope="FR" data-scope-label="France">France</button>
+        <button type="button" class="filter-pill" data-scope="CH" data-scope-label="Switzerland">Switzerland</button>
+        <button type="button" class="filter-pill" data-scope="NL" data-scope-label="Netherlands">Netherlands</button>
+        <button type="button" class="filter-pill" data-scope="ES" data-scope-label="Spain">Spain</button>
+        <button type="button" class="filter-pill" data-scope="RU" data-scope-label="Russia">Russia</button>
+        <button type="button" class="filter-pill" data-scope="CA" data-scope-label="Canada">Canada</button>
+        <button type="button" class="filter-pill" data-scope="BR" data-scope-label="Brazil">Brazil</button>
+        <button type="button" class="filter-pill" data-scope="MX" data-scope-label="Mexico">Mexico</button>
+        <button type="button" class="filter-pill" data-scope="JP" data-scope-label="Japan">Japan</button>
+        <button type="button" class="filter-pill" data-scope="KR" data-scope-label="South Korea">South Korea</button>
+        <button type="button" class="filter-pill" data-scope="SG" data-scope-label="Singapore">Singapore</button>
+        <button type="button" class="filter-pill" data-scope="TW" data-scope-label="Taiwan">Taiwan</button>
+        <button type="button" class="filter-pill" data-scope="HK" data-scope-label="Hong Kong">Hong Kong</button>
+        <button type="button" class="filter-pill" data-scope="AU" data-scope-label="Australia">Australia</button>
+        <button type="button" class="filter-pill" data-scope="NZ" data-scope-label="New Zealand">New Zealand</button>
+        <button type="button" class="filter-pill" data-scope="ZA" data-scope-label="South Africa">South Africa</button>
+        <button type="button" class="filter-pill" data-scope="ID" data-scope-label="Indonesia">Indonesia</button>
+        <button type="button" class="filter-pill" data-scope="PH" data-scope-label="Philippines">Philippines</button>
+        <button type="button" class="filter-pill" data-scope="AE" data-scope-label="UAE">UAE</button>
+        <button type="button" class="filter-pill" data-scope="SA" data-scope-label="Saudi Arabia">Saudi Arabia</button>
+      </div>
+    </details>
+
+    <details style="margin-top: 0.85rem;" id="prop-custom-wrap">
+      <summary style="cursor: pointer; font-size: 0.875rem; font-weight: 600; color: var(--muted);">
+        + Add custom DNS resolver — DoH, DoT (port 853), or TCP (port 53) (up to 5)
+      </summary>
+      <div style="margin-top: 0.75rem;">
+        <div class="tool-form" style="margin-bottom: 0.5rem;">
+          <input
+            type="text"
+            class="tool-input"
+            id="prop-custom-url"
+            placeholder="https://... (DoH), tls://dns10.quad9.net (DoT), or 9.9.9.9 (TCP 53)"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <input
+            type="text"
+            class="tool-input"
+            id="prop-custom-name"
+            placeholder="Label (optional, e.g. Quad9 DoT)"
+            autocomplete="off"
+          />
+          <button type="button" class="act-btn act-btn--primary" id="prop-custom-add">Add resolver</button>
+        </div>
+        <div id="prop-custom-error" style="font-size: 0.85rem; color: var(--bad); margin-bottom: 0.35rem;"></div>
+        <div id="prop-custom-list" style="display: flex; flex-wrap: wrap; gap: 0.45rem;"></div>
+      </div>
+    </details>
+
+    <p class="tool-hint">
+      Queries 30 global DNS-over-HTTPS resolvers in parallel (plus any custom DoH resolvers you add). Enter an optional expected value to highlight propagated vs. stale resolvers on the map.
+    </p>
+  </div>
+
+  <div id="prop-output" aria-live="polite"></div>
+
+  <section class="tool-panel" style="margin-top: 2rem;">
+    <h2 class="res-title" style="margin-top: 0;">How to check DNS propagation</h2>
+    <p class="tool-hint" style="margin-top: 0;">
+      After you update a DNS record at your registrar or DNS host, resolvers around the world continue serving the old cached answer until their Time-To-Live (TTL) expires. This tool queries 30 public DNS-over-HTTPS resolvers across North America, South America, Europe, West Asia & Africa, Asia, and Oceania so you can verify whether your change is live globally.
+    </p>
+
+    <ol class="step-list">
+      <li><strong>Enter a domain or hostname:</strong> Type a root domain like <code>example.com</code>, a subdomain like <code>_dmarc.example.com</code>, or an IP address when checking <code>PTR</code> records.</li>
+      <li><strong>Select the DNS record type:</strong> Pick the record you updated (such as <code>MX</code> for mail routing or <code>TXT</code> for SPF/DMARC).</li>
+      <li><strong>Optional expected value:</strong> Paste the new IP, hostname, or substring you expect to see. Matching resolvers turn green; stale ones stay amber.</li>
+      <li><strong>Optional DNSSEC bypass (<code>cd=1</code>):</strong> Check this if you want to inspect raw records even when a domain has a broken DNSSEC chain.</li>
+    </ol>
+
+    <h3 style="margin-top: 1.5rem; margin-bottom: 0.5rem;">What each DNS record type means</h3>
+    <ul class="step-list">
+      <li><strong>A:</strong> Maps a hostname to an IPv4 address (e.g. <code>93.184.216.34</code>).</li>
+      <li><strong>AAAA:</strong> Maps a hostname to an IPv6 address.</li>
+      <li><strong>CNAME:</strong> Alias record that points one hostname to another canonical hostname (e.g. <code>www</code> &rarr; <code>example.com</code>).</li>
+      <li><strong>MX:</strong> Mail Exchange record specifying which mail servers receive email for the domain and in what priority order.</li>
+      <li><strong>TXT:</strong> Arbitrary text records used for domain verification, <a href="/tools/spf">SPF</a>, <a href="/tools/dkim">DKIM</a>, DMARC, and <a href="/tools/bimi">BIMI</a>.</li>
+      <li><strong>NS:</strong> Authoritative nameservers responsible for answering DNS queries for the domain.</li>
+      <li><strong>SOA:</strong> Start of Authority record containing the primary nameserver, zone serial number, and refresh/retry timers.</li>
+      <li><strong>PTR:</strong> Reverse DNS record that maps an IP address back to a hostname (critical for outgoing mail server reputation).</li>
+      <li><strong>SRV:</strong> Service location record defining hostnames and ports for services like SIP, XMPP, or Autodiscover.</li>
+      <li><strong>CAA:</strong> Certification Authority Authorization record restricting which Certificate Authorities can issue SSL/TLS certificates for the domain.</li>
+      <li><strong>DS:</strong> Delegation Signer record linking a child zone's DNSSEC key to its parent zone.</li>
+      <li><strong>DNSKEY:</strong> Public cryptographic keys used by resolvers to verify DNSSEC signatures.</li>
+    </ul>
+
+    <h3 style="margin-top: 1.5rem; margin-bottom: 0.5rem;">Reading the results &amp; adding a custom resolver</h3>
+    <ul class="step-list">
+      <li><strong>Propagated / Matches (green):</strong> The resolver returned the majority answer (or your expected value).</li>
+      <li><strong>Differs / No record (amber):</strong> The resolver answered, but returned a different value or an empty/NXDOMAIN response.</li>
+      <li><strong>Declined / Unreachable (red):</strong> Either the remote server declined to answer (HTTP error, rate limit, or DNS <code>REFUSED</code>/<code>SERVFAIL</code>) or our query could not establish a connection before timing out.</li>
+      <li><strong>Adding a custom DNS resolver:</strong> Expand <strong>+ Add custom DNS resolver</strong> above to add up to 5 extra public resolvers using any of three formats: a DNS-over-HTTPS URL (e.g. <code>https://freedns.controld.com/p0</code>), a DNS-over-TLS host on port 853 (e.g. <code>tls://dns10.quad9.net</code>), or a public IPv4/IPv6 address over TCP port 53 (e.g. <code>9.9.9.9</code>), along with an optional label. Custom resolvers stay in your browser tab only.</li>
+    </ul>
+  </section>
+</ToolLayout>
+
+<script>
+  import "../../tools/scripts/dns-propagation.js";
+</script>

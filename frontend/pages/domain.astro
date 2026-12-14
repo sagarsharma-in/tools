@@ -1,0 +1,25 @@
+---
+import ToolLayout from "../../tools/ToolLayout.astro";
+---
+<ToolLayout slug="domain">
+  <div class="tool-panel">
+    <form class="tool-form" id="lookup-form">
+      <input
+        type="text"
+        class="tool-input"
+        id="domain-input"
+        placeholder="Enter a domain name (e.g. example.com)"
+        autocomplete="off"
+        spellcheck="false"
+        required
+      />
+      <button type="submit" class="btn btn--primary" id="run-btn">Run check</button>
+    </form>
+  </div>
+
+  <div id="output" aria-live="polite"></div>
+</ToolLayout>
+
+<script>
+  import "../../tools/scripts/domain.js";
+</script>

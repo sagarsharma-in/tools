@@ -1,0 +1,12 @@
+{
+  "name": "sagarsharma-tools",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "dev": "npx wrangler dev --port 8787",
+    "deploy:preview": "npx wrangler deploy --env preview",
+    "deploy": "npx wrangler deploy"
+  }
+}

@@ -1,0 +1,40 @@
+---
+import ToolLayout from "../../tools/ToolLayout.astro";
+---
+<ToolLayout slug="email-test">
+  <div class="tool-panel">
+    <form class="tool-form" id="email-test-form">
+      <input
+        type="text"
+        class="tool-input"
+        id="email-test-address"
+        aria-label="Temporary test email address"
+        autocomplete="off"
+        spellcheck="false"
+        readonly
+      />
+      <button type="button" class="act-btn act-btn--primary" id="email-test-copy-btn">Copy address</button>
+      <a class="act-btn" id="email-test-mailto" href="#">Open mail app &rarr;</a>
+      <button type="submit" class="btn btn--primary" id="email-test-check-btn">Check for email</button>
+    </form>
+
+    <div class="tool-actions" style="margin-top: 0.75rem; justify-content: space-between;">
+      <div class="tool-actions">
+        <button type="button" class="act-btn" id="email-test-new-btn">Generate new address</button>
+        <button type="button" class="act-btn" id="email-test-stop-btn" hidden>Stop waiting</button>
+        <span id="email-test-copy-status" style="font-size: 0.85rem; color: var(--ok); font-weight: 600;"></span>
+      </div>
+      <span id="email-test-poll-status" style="font-size: 0.85rem; color: var(--muted);" aria-live="polite"></span>
+    </div>
+
+    <p class="tool-hint">
+      Send any real email from the mailbox or service you want to test to the address above, then click <strong>Check for email</strong>. Test messages are stored temporarily in Cloudflare KV and automatically deleted after 1 hour.
+    </p>
+  </div>
+
+  <div id="email-test-output" aria-live="polite"></div>
+</ToolLayout>
+
+<script>
+  import "../../tools/scripts/email-test.js";
+</script>

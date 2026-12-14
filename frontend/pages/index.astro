@@ -1,0 +1,198 @@
+---
+import Base from "../../layouts/Base.astro";
+import "../../tools/tools.css";
+import catalog from "../../tools/catalog.json";
+
+const groups = ["DNS & domain", "Email & delivery", "Reputation & security"];
+const quickTargets = [
+  { slug: "dns-propagation", label: "Propagation", mode: "domain" },
+  { slug: "spf", label: "SPF", mode: "domain" },
+  { slug: "dkim", label: "DKIM", mode: "domain" },
+  { slug: "mail-app-setup", label: "Mail setup", mode: "domain" },
+  { slug: "blacklist", label: "Blacklists", mode: "both" },
+  { slug: "ports", label: "Ports & TLS", mode: "domain" },
+  { slug: "bimi", label: "BIMI", mode: "domain" },
+];
+const repoUrl = "https://github.com/sagarsharma-in/sagarsharma-tools";
+---
+<Base
+  title="Tools | Sagar Sharma"
+  description="Free DNS, email authentication, header, blacklist and sign-in log tools for IT admins."
+>
+  <section class="hub-hero">
+    <div class="wrap">
+      <h1 class="hub-hero__title">Email, DNS and log tools.</h1>
+      <p class="hub-hero__lead">
+        Twelve browser-based checks for mail flow, DNS propagation, headers, blacklists and sign-in logs. No accounts, no ads and no query history.
+      </p>
+
+      <div class="hub-quick">
+        <form class="tool-form" id="hub-quick-form">
+          <input
+            type="text"
+            class="tool-input"
+            id="hub-domain-input"
+            placeholder="Enter a domain or IP (e.g. example.com)"
+            autocomplete="off"
+            spellcheck="false"
+            required
+          />
+          <button type="submit" class="btn btn--primary" id="hub-submit-btn">Run domain lookup</button>
+        </form>
+        <div class="hub-quick__modes" id="hub-quick-modes">
+          {quickTargets.map((item) => (
+            <button
+              type="button"
+              class="act-btn"
+              data-quick-slug={item.slug}
+              data-quick-mode={item.mode}
+            >
+              {item.label} &rarr;
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <p class="tool-privacy-line">
+        <span>Queries are not saved.</span>
+        <span>·</span>
+        <a href="/privacy">Privacy details</a>
+        <span>·</span>
+        <a href={repoUrl} target="_blank" rel="noopener">Audit code on GitHub</a>
+      </p>
+    </div>
+  </section>
+
+  <section class="wrap tool-shell">
+    {groups.map((group) => {
+      const items = catalog.filter((t) => t.group === group);
+      return (
+        <div class="hub-group">
+          <h2 class="hub-group__title">{group}</h2>
+          <div class="tool-grid">
+            {items.map((tool) => (
+              <a
+                class="tool-card"
+                href={`/tools/${tool.slug}`}
+                data-tool-link={tool.acceptsDomain ? "domain" : undefined}
+              >
+                <span class="tool-card__num">{String(tool.id).padStart(2, "0")}</span>
+                <span class="tool-card__name">{tool.name}</span>
+                <span class="tool-card__desc">{tool.summary}</span>
+                <span class="tool-card__go">Open tool &rarr;</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      );
+    })}
+  </section>
+</Base>
+
+<script>
+  import { cleanDomain, getSavedDomain, rememberDomain } from "../../tools/client.js";
+
+  const form = document.getElementById("hub-quick-form");
+  const input = document.getElementById("hub-domain-input");
+  const submitBtn = document.getElementById("hub-submit-btn");
+  const modeBtns = [...document.querySelectorAll("[data-quick-slug]")];
+
+  const IPV4_RE = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+
+  function cleanIp(raw) {
+    return String(raw || "").trim().replace(/^\[|\]$/g, "");
+  }
+
+  function isIpv4(val) {
+    return IPV4_RE.test(val) && val.split(".").every((n) => Number(n) <= 255);
+  }
+
+  function isIpv6(val) {
+    if (!val.includes(":") || !/^[0-9a-fA-F:]+$/.test(val)) return false;
+    if (val.split("::").length > 2) return false;
+    const parts = val.split(":");
+    return val.includes("::") ? parts.length <= 8 : parts.length === 8;
+  }
+
+  function isIpAddress(raw) {
+    const val = cleanIp(raw);
+    return isIpv4(val) || isIpv6(val);
+  }
+
+  function syncModeUi() {
+    if (!(input instanceof HTMLInputElement)) return;
+    const ipMode = isIpAddress(input.value);
+
+    if (submitBtn) {
+      submitBtn.textContent = ipMode ? "Run IP lookup" : "Run domain lookup";
+    }
+
+    for (const btn of modeBtns) {
+      if (!(btn instanceof HTMLElement)) continue;
+      const mode = btn.getAttribute("data-quick-mode") || "domain";
+      btn.hidden = ipMode && mode === "domain";
+    }
+  }
+
+  function restoreInput() {
+    if (!(input instanceof HTMLInputElement)) return;
+    input.value = getSavedDomain();
+    syncModeUi();
+  }
+
+  restoreInput();
+  window.addEventListener("pageshow", restoreInput);
+
+  input?.addEventListener("input", syncModeUi);
+
+  // Save only domain values (never overwrite the saved domain with an IP).
+  input?.addEventListener("change", () => {
+    if (input instanceof HTMLInputElement && !isIpAddress(input.value)) {
+      rememberDomain(input.value);
+    }
+  });
+
+  document.querySelectorAll(".tool-card").forEach((card) => {
+    card.addEventListener("click", () => {
+      if (input instanceof HTMLInputElement && !isIpAddress(input.value)) {
+        rememberDomain(input.value);
+      }
+    });
+  });
+
+  function jumpTo(slug) {
+    if (!(input instanceof HTMLInputElement)) return;
+    const raw = input.value.trim();
+
+    if (isIpAddress(raw)) {
+      const ip = cleanIp(raw);
+      if (slug === "blacklist") {
+        window.location.href = `/tools/blacklist?target=${encodeURIComponent(ip)}&autorun=1`;
+        return;
+      }
+      window.location.href = `/tools/sign-in-logs?ip=${encodeURIComponent(ip)}&autorun=1`;
+      return;
+    }
+
+    const cleaned = cleanDomain(raw);
+    if (!cleaned) {
+      input.focus();
+      return;
+    }
+    rememberDomain(cleaned);
+    window.location.href = `/tools/${slug}?autorun=1`;
+  }
+
+  form?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!(input instanceof HTMLInputElement)) return;
+    jumpTo(isIpAddress(input.value) ? "sign-in-logs" : "domain");
+  });
+
+  modeBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const slug = btn.getAttribute("data-quick-slug");
+      if (slug) jumpTo(slug);
+    });
+  });
+</script>

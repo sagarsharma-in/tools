@@ -1,0 +1,37 @@
+---
+import ToolLayout from "../../tools/ToolLayout.astro";
+---
+<ToolLayout slug="bimi">
+  <div class="tool-panel">
+    <form class="tool-form" id="bimi-form">
+      <input
+        type="text"
+        class="tool-input"
+        id="bimi-domain-input"
+        placeholder="Enter a domain (e.g. example.com)"
+        autocomplete="off"
+        spellcheck="false"
+        required
+      />
+      <input
+        type="text"
+        class="tool-input"
+        id="bimi-selector-input"
+        placeholder="Selector (default)"
+        style="flex: 0 1 13rem;"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button type="submit" class="btn btn--primary" id="bimi-btn">Check BIMI</button>
+    </form>
+    <p class="tool-hint">
+      Checks <code>default._bimi.domain</code> (or a custom selector), verifies DMARC enforcement (<code>p=quarantine</code> with <code>pct=100</code> or <code>p=reject</code>), inspects SVG Tiny-PS logo compliance, and tests VMC/CMC certificate reachability.
+    </p>
+  </div>
+
+  <div id="bimi-output" aria-live="polite"></div>
+</ToolLayout>
+
+<script>
+  import "../../tools/scripts/bimi.js";
+</script>

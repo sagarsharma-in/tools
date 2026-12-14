@@ -1,0 +1,149 @@
+[
+  {
+    "id": 1,
+    "slug": "domain",
+    "name": "Domain lookup",
+    "short": "Domain",
+    "group": "DNS & domain",
+    "summary": "Find the registrar, DNS host, web host, MX records, SPF, DMARC, RDAP dates and cloud tenant info.",
+    "acceptsDomain": true,
+    "services": [
+      "Cloudflare & Google DoH",
+      "IANA RDAP & domain registries",
+      "ipapi.is / ipwho.is",
+      "Microsoft OpenID & Autodiscover"
+    ]
+  },
+  {
+    "id": 2,
+    "slug": "dkim",
+    "name": "DKIM check",
+    "short": "DKIM",
+    "group": "DNS & domain",
+    "summary": "Check DKIM selectors for 50+ email and marketing providers or test any custom selector.",
+    "acceptsDomain": true,
+    "services": ["Cloudflare & Google DoH"]
+  },
+  {
+    "id": 3,
+    "slug": "dns-propagation",
+    "name": "DNS propagation",
+    "short": "Propagation",
+    "group": "DNS & domain",
+    "summary": "Compare 12 DNS record types across 30 global resolvers, country-specific scopes, or custom DoH/DoT/TCP servers with a live map and expected-value match.",
+    "acceptsDomain": true,
+    "services": [
+      "Global DoH, DoT (port 853) & TCP (port 53) resolvers"
+    ]
+  },
+  {
+    "id": 4,
+    "slug": "spf",
+    "name": "SPF check & builder",
+    "short": "SPF",
+    "group": "DNS & domain",
+    "summary": "Count recursive DNS lookups against the 10-lookup limit, catch syntax errors and build a merged SPF record.",
+    "acceptsDomain": true,
+    "services": ["Cloudflare & Google DoH"]
+  },
+  {
+    "id": 5,
+    "slug": "mail-app-setup",
+    "name": "Mail app setup & MFA",
+    "short": "App setup",
+    "group": "Email & delivery",
+    "summary": "Look up IMAP, SMTP, OAuth2, webmail, password reset and MFA links for a domain on any desktop or phone.",
+    "acceptsDomain": true,
+    "services": ["Cloudflare & Google DoH", "Microsoft GetUserRealm"]
+  },
+  {
+    "id": 6,
+    "slug": "ports",
+    "name": "Mail server ports",
+    "short": "Ports & TLS",
+    "group": "Email & delivery",
+    "summary": "Test live TLS handshakes on ports 993, 465, 587 and 995, plus check MTA-STS, TLS-RPT and DANE records.",
+    "acceptsDomain": true,
+    "services": [
+      "Direct TCP/TLS connection from Cloudflare",
+      "Cloudflare & Google DoH"
+    ]
+  },
+  {
+    "id": 7,
+    "slug": "headers",
+    "name": "Header analyzer",
+    "short": "Headers",
+    "group": "Email & delivery",
+    "summary": "Inspect raw email headers for SPF, DKIM, DMARC, hop delays, spam scores and plain-English field notes.",
+    "acceptsDomain": false,
+    "services": ["Runs entirely in your browser (nothing is sent)"]
+  },
+  {
+    "id": 8,
+    "slug": "bounce",
+    "name": "Bounce message helper",
+    "short": "Bounce / NDR",
+    "group": "Email & delivery",
+    "summary": "Decode SMTP bounce errors into plain language, fix steps and a quick blacklist check.",
+    "acceptsDomain": false,
+    "services": [
+      "Text parsing runs in your browser",
+      "Optional RBL check via Cloudflare DoH"
+    ]
+  },
+  {
+    "id": 9,
+    "slug": "email-test",
+    "name": "Live email test",
+    "short": "Email test",
+    "group": "Email & delivery",
+    "summary": "Send a real email to a temporary address to check live SPF, DKIM, DMARC, PTR, TLS and blacklist status.",
+    "acceptsDomain": false,
+    "services": [
+      "Cloudflare Email Routing & temporary KV (auto-deleted after 1 hour)",
+      "Cloudflare & Google DoH",
+      "ipapi.is / ipwho.is & Spamhaus"
+    ]
+  },
+  {
+    "id": 10,
+    "slug": "bimi",
+    "name": "BIMI check",
+    "short": "BIMI",
+    "group": "Email & delivery",
+    "summary": "Verify BIMI TXT records, DMARC enforcement, SVG Tiny-PS logo requirements and VMC certificates.",
+    "acceptsDomain": true,
+    "services": [
+      "Cloudflare & Google DoH",
+      "HTTPS fetch of your published logo & VMC URLs"
+    ]
+  },
+  {
+    "id": 11,
+    "slug": "blacklist",
+    "name": "Blacklist check",
+    "short": "Blacklists",
+    "group": "Reputation & security",
+    "summary": "Scan an IPv4/IPv6 address or domain against 60+ active IP and domain anti-spam blocklists with delist links.",
+    "acceptsDomain": true,
+    "services": [
+      "Cloudflare DoH (60+ DNSBL zones)",
+      "Spamhaus DQS",
+      "ipapi.is / ipwho.is"
+    ]
+  },
+  {
+    "id": 12,
+    "slug": "sign-in-logs",
+    "name": "Sign-in log check",
+    "short": "Sign-in logs",
+    "group": "Reputation & security",
+    "summary": "Upload any sign-in CSV in your browser, pick the IP and status columns, and check IPs for VPN, Tor, rare countries and impossible travel.",
+    "acceptsDomain": false,
+    "services": [
+      "CSV stays in your browser",
+      "Checked IPs only: ipapi.is, ipwho.is, AbuseIPDB & RIR RDAP"
+    ]
+  }
+]

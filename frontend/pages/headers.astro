@@ -1,0 +1,31 @@
+---
+import ToolLayout from "../../tools/ToolLayout.astro";
+---
+<ToolLayout slug="headers">
+  <div class="tool-panel">
+    <form id="headers-form">
+      <textarea
+        class="tool-textarea"
+        id="headers-input"
+        rows="10"
+        placeholder="Paste raw email headers here (from Outlook: View message details, Gmail: Show original, Apple Mail: Raw Source)..."
+        spellcheck="false"
+        required
+      ></textarea>
+      <div class="tool-actions" style="margin-top: 0.75rem;">
+        <button type="submit" class="btn btn--primary" id="headers-btn">Analyze headers</button>
+        <button type="button" class="act-btn" id="headers-sample-btn">Load sample</button>
+        <button type="button" class="act-btn" id="headers-clear-btn">Clear</button>
+      </div>
+    </form>
+    <p class="tool-hint">
+      Runs 100% locally in your browser—raw headers are never sent to any server or worker.
+    </p>
+  </div>
+
+  <div id="headers-output" aria-live="polite"></div>
+</ToolLayout>
+
+<script>
+  import "../../tools/scripts/headers.js";
+</script>

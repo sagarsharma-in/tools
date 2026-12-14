@@ -1,0 +1,35 @@
+---
+import ToolLayout from "../../tools/ToolLayout.astro";
+---
+<ToolLayout slug="mail-app-setup">
+  <div class="tool-panel">
+    <form class="tool-form" id="setup-form">
+      <input
+        type="text"
+        class="tool-input"
+        id="setup-input"
+        placeholder="Enter an email or domain (e.g. user@example.com or example.com)"
+        autocomplete="off"
+        spellcheck="false"
+        required
+      />
+      <select class="tool-select tool-select--compact" id="setup-client-select" aria-label="Email app or device">
+        <option value="outlook">Microsoft Outlook (Desktop / Mobile)</option>
+        <option value="apple">Apple Mail (iPhone / iPad / Mac)</option>
+        <option value="thunderbird">Mozilla Thunderbird (Desktop)</option>
+        <option value="android">Android / Gmail App</option>
+        <option value="generic">Other IMAP / SMTP App</option>
+      </select>
+      <button type="submit" class="btn btn--primary" id="setup-btn">Get setup settings</button>
+    </form>
+    <p class="tool-hint">
+      Detects the email provider from live MX, Autodiscover, and Microsoft realm records, then shows the exact server ports, auth mode, webmail, password reset, and MFA links.
+    </p>
+  </div>
+
+  <div id="setup-output" aria-live="polite"></div>
+</ToolLayout>
+
+<script>
+  import "../../tools/scripts/mail-app-setup.js";
+</script>

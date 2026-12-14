@@ -1,0 +1,156 @@
+---
+import ToolLayout from "../../tools/ToolLayout.astro";
+---
+<ToolLayout slug="dkim">
+  <div class="tool-panel">
+    <form class="tool-form" id="dkim-form">
+      <input
+        type="text"
+        class="tool-input"
+        id="dkim-domain-input"
+        placeholder="Enter a domain (e.g. example.com)"
+        autocomplete="off"
+        spellcheck="false"
+        required
+      />
+      <select class="tool-select" id="dkim-provider-select" aria-label="Email or marketing provider">
+        <optgroup label="Business &amp; privacy email">
+          <option value="google">Google Workspace (google)</option>
+          <option value="selector1,selector2">Microsoft 365 / Exchange Online (selector1, selector2)</option>
+          <option value="zmail,zoho">Zoho Mail (zmail, zoho)</option>
+          <option value="protonmail,protonmail2,protonmail3">Proton Mail (protonmail, protonmail2, protonmail3)</option>
+          <option value="fm1,fm2,fm3">Fastmail (fm1, fm2, fm3)</option>
+          <option value="t1,t2">Tuta Mail (t1, t2)</option>
+          <option value="titan1,titan2">Titan Email (titan1, titan2)</option>
+          <option value="default,mail,dkim">cPanel / Plesk / Hosted Email (default, mail, dkim)</option>
+          <option value="dkim,dkim02,dkim03">SimpleLogin / Proton Pass Alias (dkim, dkim02, dkim03)</option>
+          <option value="sig1">Apple iCloud+ Custom Domain (sig1)</option>
+          <option value="s1,s2,default">GoDaddy Workspace / Secureserver (s1, s2, default)</option>
+          <option value="default,privateemail">Namecheap Private Email (default, privateemail)</option>
+          <option value="s1024,s2048">Yahoo Business / AOL (s1024, s2048)</option>
+          <option value="mail">Yandex 360 Mail (mail)</option>
+        </optgroup>
+        <optgroup label="Marketing &amp; campaigns">
+          <option value="k1,k2,k3">Mailchimp (k1, k2, k3)</option>
+          <option value="mte1,mte2,mandrill">Mandrill / Mailchimp Transactional (mte1, mte2, mandrill)</option>
+          <option value="s1,s2,smtpapi">SendGrid / Twilio (s1, s2, smtpapi)</option>
+          <option value="pic,mailo,mx,krs,smtp">Mailgun (pic, mailo, mx, krs, smtp)</option>
+          <option value="kl,kl2">Klaviyo (kl, kl2)</option>
+          <option value="hs1,hs2">HubSpot (hs1, hs2)</option>
+          <option value="mail,brevo1,brevo2">Brevo / Sendinblue (mail, brevo1, brevo2)</option>
+          <option value="acdkim1,acdkim2,dkim">ActiveCampaign (acdkim1, acdkim2, dkim)</option>
+          <option value="ctct1,ctct2">Constant Contact (ctct1, ctct2)</option>
+          <option value="cm,cm1,cm2">Campaign Monitor (cm, cm1, cm2)</option>
+          <option value="ml,ml1,litesrv">MailerLite (ml, ml1, litesrv)</option>
+          <option value="ck,ck1,ck2">Kit / ConvertKit (ck, ck1, ck2)</option>
+          <option value="cc,getresponse">GetResponse (cc, getresponse)</option>
+          <option value="aweber_key_a,aweber_key_b,aweber_key_c">AWeber (aweber_key_a, b, c)</option>
+          <option value="Drip,drip1">Drip Marketing (Drip, drip1)</option>
+          <option value="omn1,omn2">Omnisend (omn1, omn2)</option>
+          <option value="bm1,bm2">Benchmark Email (bm1, bm2)</option>
+        </optgroup>
+        <optgroup label="Transactional, CRM &amp; helpdesk">
+          <option value="pm">Postmark (pm)</option>
+          <option value="scph,sp1,sparkpost">SparkPost / MessageBird (scph, sp1, sparkpost)</option>
+          <option value="zendesk1,zendesk2">Zendesk (zendesk1, zendesk2)</option>
+          <option value="fd1,fd2,freshdesk">Freshdesk / Freshworks (fd1, fd2, freshdesk)</option>
+          <option value="SF,sf1,sf2,sfdc">Salesforce / Pardot (SF, sf1, sf2, sfdc)</option>
+          <option value="intercom,ic1">Intercom (intercom, ic1)</option>
+          <option value="sh1,sh2,shopify">Shopify Email (sh1, sh2, shopify)</option>
+          <option value="stripe,st1">Stripe Receipts &amp; Invoicing (stripe, st1)</option>
+          <option value="zcsend,zoho">Zoho Campaigns / CRM (zcsend, zoho)</option>
+          <option value="pipedrive,pd1">Pipedrive CRM (pipedrive, pd1)</option>
+          <option value="keap1,infusionsoft">Keap / Infusionsoft (keap1, infusionsoft)</option>
+          <option value="mailjet,mj1">Mailjet (mailjet, mj1)</option>
+          <option value="elasticemail,api">Elastic Email (elasticemail, api)</option>
+          <option value="s1,s2,socketlabs">SocketLabs (s1, s2, socketlabs)</option>
+          <option value="sm1,sm2,smtp2go">SMTP2GO (sm1, sm2, smtp2go)</option>
+          <option value="resend">Resend (resend)</option>
+          <option value="loops">Loops.so (loops)</option>
+          <option value="cs1,cs2">Customer.io (cs1, cs2)</option>
+        </optgroup>
+        <optgroup label="Security gateways &amp; hosting">
+          <option value="mimecast,mimecast20190104">Mimecast Gateway (mimecast)</option>
+          <option value="proofpoint,pp1">Proofpoint (proofpoint, pp1)</option>
+          <option value="barracuda,bs1">Barracuda Email Security (barracuda, bs1)</option>
+          <option value="fe1,fe2,default">ForwardEmail.net (fe1, fe2, default)</option>
+          <option value="dkim,default">Plesk / DirectAdmin / Zimbra (dkim, default)</option>
+          <option value="ovh,default">OVHcloud Mail (ovh, default)</option>
+          <option value="s1,default">IONOS / 1&amp;1 Mail (s1, default)</option>
+          <option value="default,dkim">Hostinger / Bluehost / SiteGround (default, dkim)</option>
+        </optgroup>
+        <optgroup label="Custom">
+          <option value="CUSTOM">Other / custom selector (Amazon SES, date-based, etc.)</option>
+        </optgroup>
+      </select>
+      <input
+        type="text"
+        class="tool-input"
+        id="dkim-custom-selector"
+        placeholder="Optional: custom selector (comma-separated)"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button type="submit" class="btn btn--primary" id="dkim-btn">Check DKIM</button>
+    </form>
+    <p class="tool-hint">
+      Pick a provider from the list, or enter your own selector (for example <code>s1</code> or <code>202608</code>). Don't know the selector? Send a message through the <a href="/tools/email-test">live email test</a> to detect it automatically.
+    </p>
+  </div>
+
+  <div id="dkim-output" aria-live="polite"></div>
+  <details class="tool-panel" id="dkim-video-panel" open style="margin-top: 1.25rem;">
+  <summary style="cursor: pointer; font-weight: 600; font-size: 0.95rem; color: var(--ink); list-style: none; display: flex; justify-content: space-between; align-items: center;">
+    <span>How DKIM works (feat. the seven cats)</span>
+    <span id="dkim-vid-toggle-hint" style="font-size: 0.82rem; font-weight: 500; color: var(--muted);">Hide video</span>
+  </summary>
+
+  <div style="width: 100%; max-width: 720px; margin: 0.85rem auto 0;">
+    <div style="border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: #000;">
+      <video
+        id="dkim-video"
+        src="/videos/dkim-explainer.mp4"
+        autoplay
+        muted
+        playsinline
+        preload="metadata"
+        style="display: block; width: 100%; height: auto; max-height: 60vh; object-fit: contain;"
+      >
+        Your browser does not support HTML5 video.
+      </video>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 0.6rem; margin-top: 0.75rem; flex-wrap: wrap;">
+      <button type="button" class="act-btn act-btn--primary" id="dkim-vid-play" aria-label="Pause video">
+        Pause
+      </button>
+
+      <input
+        type="range"
+        id="dkim-vid-seek"
+        min="0"
+        max="100"
+        step="0.1"
+        value="0"
+        aria-label="Video progress"
+        style="flex: 1 1 140px; accent-color: var(--accent-fill); cursor: pointer;"
+      />
+
+      <span
+        id="dkim-vid-time"
+        style="font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 70px; text-align: right;"
+      >
+        0:00 / 0:00
+      </span>
+
+      <button type="button" class="act-btn" id="dkim-vid-mute" aria-label="Unmute video">
+        Unmute
+      </button>
+    </div>
+  </div>
+</details>
+</ToolLayout>
+
+<script>
+  import "../../tools/scripts/dkim.js";
+</script>

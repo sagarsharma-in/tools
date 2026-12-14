@@ -1,0 +1,28 @@
+---
+import ToolLayout from "../../tools/ToolLayout.astro";
+---
+<ToolLayout slug="blacklist">
+  <div class="tool-panel">
+    <form class="tool-form" id="rbl-form">
+      <input
+        type="text"
+        class="tool-input"
+        id="rbl-target-input"
+        placeholder="Enter an IPv4, IPv6, or domain (e.g. 198.51.100.1, 2001:db8::1, or example.com)"
+        autocomplete="off"
+        spellcheck="false"
+        required
+      />
+      <button type="submit" class="btn btn--primary" id="rbl-btn">Scan blacklists</button>
+    </form>
+    <p class="tool-hint">
+      Resolves MX and A records, checks reverse DNS (PTR) and network owner, then scans 60+ active IPv4/domain blocklists (or 10 IPv6-capable blocklists for IPv6 addresses) in live batches with direct delist links.
+    </p>
+  </div>
+
+  <div id="rbl-output" aria-live="polite"></div>
+</ToolLayout>
+
+<script>
+  import "../../tools/scripts/blacklist.js";
+</script>
