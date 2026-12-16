@@ -12,6 +12,18 @@ import * as ipIntel from "./api/ip-intel.js";
 import * as emailTest from "./api/email-test.js";
 import * as bimi from "./api/bimi.js";
 
+function normalizeDomainParam(raw) {
+  let s = String(raw || "").trim().toLowerCase();
+  if (s.includes("@")) {
+    s = s.split("@").pop().replace(/[>\s]+$/g, "");
+  }
+  return s
+    .replace(/^(https?:\/\/)?(www\.)?/, "")
+    .split("/")[0]
+    .split("?")[0]
+    .replace(/\.+$/, "");
+}
+
 const routes = {
   "/api": domain,
   "/api/dkim": dkim,
@@ -38,6 +50,13 @@ export default {
     const route = routes[pathname];
 
     if (route) {
+      // Sanitize domain/target params for all API endpoints (safe for IPv4 & IPv6 too)
+      for (const key of ["domain", "target"]) {
+        if (url.searchParams.has(key)) {
+          url.searchParams.set(key, normalizeDomainParam(url.searchParams.get(key)));
+        }
+      }
+
       try {
         const response = await route.handle({ request, env, ctx, url });
         if (response) return response;
@@ -46,7 +65,7 @@ export default {
       }
       return json({ error: "Unknown request." }, 400);
     }
-  if (pathname === "/") return json({ status: "ok", service: "sagarsharma-tools" }, 200);
+  if (pathname === "/") return json({ status: "ok", service: "tools" }, 200);
 
     return json({ error: "Unknown tool endpoint." }, 404);
   },

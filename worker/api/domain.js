@@ -1,17 +1,209 @@
 // BACKEND API ENDPOINT #1: /api (Used by Tool #1 - Domain & Email Diagnostic)
 // Answers /api (served as /tools/api).
+import { connect } from "cloudflare:sockets";
 import { makeHelpers } from "../lib/helpers.js";
 
 export async function handle({ request, env, ctx, url }) {
   const { queryDNS, cleanTxtVal, lookupIpOrg, identifyEmailProvider } = makeHelpers(env, request);
-  const rawDomain = (url.searchParams.get('domain') || '').trim().toLowerCase();
-  const domain = rawDomain.replace(/^(https?:\/\/)?(www\.)?/, '').split('/')[0];
+  let rawDomain = (url.searchParams.get('domain') || '').trim().toLowerCase();
+  if (rawDomain.includes('@')) {
+    rawDomain = rawDomain.split('@').pop().replace(/[>\s]+$/g, '');
+  }
+  const domain = rawDomain
+    .replace(/^(https?:\/\/)?(www\.)?/, '')
+    .split('/')[0]
+    .split('?')[0]
+    .replace(/\.+$/, '');
 
   if (!domain || !domain.includes('.')) {
     return new Response(JSON.stringify({ error: 'Please enter a valid domain name (e.g. example.com).' }), {
       status: 400,
       headers: { 'Content-Type': 'application/json' }
     });
+  }
+
+  // Helper: Raw TCP Port 43 WHOIS query via Cloudflare Workers sockets
+  async function queryWhoisServer(host, query, timeoutMs = 3000) {
+    let socket;
+    let timer;
+    try {
+      socket = connect({ hostname: host, port: 43 });
+      timer = setTimeout(() => {
+        try { socket.close(); } catch {}
+      }, timeoutMs);
+
+      const writer = socket.writable.getWriter();
+      await writer.write(new TextEncoder().encode(`${query}\r\n`));
+      writer.releaseLock();
+
+      const reader = socket.readable.getReader();
+      const decoder = new TextDecoder();
+      let text = '';
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        text += decoder.decode(value, { stream: true });
+        if (text.length > 65536) break;
+      }
+      reader.releaseLock();
+      clearTimeout(timer);
+      try { socket.close(); } catch {}
+      return text;
+    } catch {
+      if (timer) clearTimeout(timer);
+      if (socket) {
+        try { socket.close(); } catch {}
+      }
+      return '';
+    }
+  }
+
+  // Helper: Parse various global WHOIS date formats into YYYY-MM-DD
+  function parseWhoisDate(val) {
+    if (!val) return null;
+    const clean = String(val).trim();
+
+    // YYYY-MM-DD or YYYY/MM/DD or YYYY.MM.DD
+    const ymd = clean.match(/(\d{4})[-/.](\d{2})[-/.](\d{2})/);
+    if (ymd) return `${ymd[1]}-${ymd[2]}-${ymd[3]}`;
+
+    // DD-MM-YYYY or DD.MM.YYYY or DD/MM/YYYY
+    const dmy = clean.match(/^(\d{2})[-/.](\d{2})[-/.](\d{4})/);
+    if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
+
+    // Fallback to JS Date.parse (handles "12-Aug-2027", "Aug 12 2027", etc.)
+    const parsed = Date.parse(clean);
+    if (!isNaN(parsed)) {
+      return new Date(parsed).toISOString().slice(0, 10);
+    }
+    return clean;
+  }
+
+  // Helper: Parse raw Port 43 WHOIS text into our standard WHOIS/RDAP structure
+  function parseRawWhois(raw, whoisHost) {
+    const pick = (regex) => {
+      const m = raw.match(regex);
+      return m ? m[1].trim() : null;
+    };
+
+    const registrar = pick(/^\s*(?:Registrar|Sponsoring Registrar|Registrar Name|registrar_name):\s*(.+)$/im);
+    const registered = parseWhoisDate(
+      pick(/^\s*(?:Creation Date|Created On|Created Date|Created|Registered On|Registration Date|Domain Registration Date|registered):\s*(.+)$/im)
+    );
+    const expires = parseWhoisDate(
+      pick(/^\s*(?:Registry Expiry Date|Expiration Date|Expiry Date|Expires On|Registrar Registration Expiration Date|Paid-till|Expire Date|expires|renewal date|valid until):\s*(.+)$/im)
+    );
+    const updated = parseWhoisDate(
+      pick(/^\s*(?:Updated Date|Last Updated On|Last Updated|Last Modified|Changed|modified):\s*(.+)$/im)
+    );
+
+    let daysUntilExpiry = null;
+    if (expires) {
+      const expMs = Date.parse(`${expires}T00:00:00Z`);
+      if (!isNaN(expMs)) {
+        daysUntilExpiry = Math.ceil((expMs - Date.now()) / 86400000);
+      }
+    }
+
+    const nsMatches = [
+      ...raw.matchAll(/^\s*(?:Name Server|DNS|nserver|Nameserver):\s*([^\s]+)/gim)
+    ].map(m => m[1].toLowerCase().replace(/\.$/, ''));
+
+    const statusMatches = [
+      ...raw.matchAll(/^\s*(?:Domain Status|Status):\s*(.+)$/gim)
+    ].map(m => m[1].trim().split(/\s+https?:\/\//i)[0].trim());
+
+    return {
+      available: true,
+      registrar: registrar || null,
+      ianaId: pick(/^\s*Registrar IANA ID:\s*(\d+)/im),
+      referralUrl: pick(/^\s*(?:Registrar URL|URL):\s*(https?:\/\/\S+)/im),
+      registrarEmail: pick(/^\s*Registrar Email:\s*(\S+)/im),
+      abuseEmail: pick(/^\s*Registrar Abuse Contact Email:\s*(\S+)/im),
+      abusePhone: pick(/^\s*Registrar Abuse Contact Phone:\s*(.+)$/im),
+      dates: { registered, expires, updated },
+      daysUntilExpiry,
+      statuses: [...new Set(statusMatches.filter(Boolean))],
+      hasCriticalStatus: statusMatches.some(s => /hold|redemption|pending\s*delete|inactive/i.test(s)),
+      contacts: [],
+      rdapNameservers: [...new Set(nsMatches.filter(Boolean))],
+      whoisServer: whoisHost
+    };
+  }
+
+  // Helper: Universal Port 43 WHOIS fallback for any TLD without RDAP (e.g. .mx, .de, .jp, .au, etc.)
+  async function getDomainWhoisFallback(d) {
+    const tld = d.split('.').pop().toLowerCase();
+
+    // Fast-path map for common WHOIS-only ccTLDs (skips the IANA round-trip)
+    const knownWhois = {
+      mx: 'whois.mx',
+      de: 'whois.denic.de',
+      jp: 'whois.jprs.jp',
+      it: 'whois.nic.it',
+      ru: 'whois.tcinet.ru',
+      cn: 'whois.cnnic.cn',
+      au: 'whois.auda.org.au',
+      uk: 'whois.nic.uk',
+      eu: 'whois.eu',
+      nl: 'whois.domain-registry.nl',
+      be: 'whois.dns.be',
+      ch: 'whois.nic.ch',
+      se: 'whois.iis.se',
+      no: 'whois.norid.no',
+      dk: 'whois.punktum.dk',
+      es: 'whois.nic.es',
+      co: 'whois.registry.co',
+      nz: 'whois.irs.net.nz',
+      sg: 'whois.sgnic.sg',
+      hk: 'whois.hkirc.hk',
+      kr: 'whois.kr',
+      tw: 'whois.twnic.net.tw',
+      za: 'whois.registry.net.za'
+    };
+
+    let whoisHost = knownWhois[tld] || null;
+
+    // Dynamically discover the authoritative WHOIS server via IANA for any other TLD
+    if (!whoisHost) {
+      const ianaText = await queryWhoisServer('whois.iana.org', tld, 2500);
+      const m = ianaText.match(/^\s*(?:whois|refer):\s*(\S+)/im);
+      if (m) whoisHost = m[1].trim();
+    }
+    if (!whoisHost) return null;
+
+    // Special query flags required by a few registries (e.g. .jp English output, .de full output)
+    const queryStr = whoisHost === 'whois.jprs.jp'
+      ? `${d}/e`
+      : whoisHost === 'whois.denic.de'
+      ? `-T dn,ace ${d}`
+      : d;
+
+    const raw = await queryWhoisServer(whoisHost, queryStr, 3000);
+    if (!raw || /no_object_found|no match for|not found|status:\s*free|no entries found/i.test(raw)) {
+      return null;
+    }
+
+    let parsed = parseRawWhois(raw, whoisHost);
+
+    // Follow thin-registry referral (e.g. "Registrar WHOIS Server: whois.godaddy.com")
+    const refMatch = raw.match(/^\s*(?:Registrar WHOIS Server|Whois Server):\s*([a-z0-9.-]+)/im);
+    const refHost = refMatch ? refMatch[1].trim().toLowerCase() : null;
+    if (refHost && refHost !== whoisHost.toLowerCase() && !parsed.dates.expires) {
+      const refRaw = await queryWhoisServer(refHost, d, 2500);
+      if (refRaw) {
+        parsed = mergeRdap(parsed, parseRawWhois(refRaw, refHost));
+      }
+    }
+
+    if (!parsed.registrar && !parsed.dates.expires && !parsed.dates.registered && parsed.rdapNameservers.length === 0) {
+      return null;
+    }
+
+    return {
+      ...parsed,
+      registrar: parsed.registrar || 'Unavailable (Protected by Registry Privacy)'
+    };
   }
 
   // Helper: Parse jCard (vCardArray) contact details from an RDAP entity
@@ -153,7 +345,7 @@ export async function handle({ request, env, ctx, url }) {
     return result;
   }
 
-  // Helper: Merge thin-registry RDAP + registrar RDAP so we never lose fields
+  // Helper: Merge thin-registry RDAP/WHOIS + registrar RDAP/WHOIS so we never lose fields
   function mergeRdap(primary, secondary) {
     if (!secondary) return primary;
     const m = { ...primary };
@@ -178,7 +370,7 @@ export async function handle({ request, env, ctx, url }) {
   }
 
   /**
-   * [EXTERNAL API #3]: IANA RDAP Bootstrap + Thin-Registry Follow-Through
+   * [EXTERNAL API #3]: IANA RDAP Bootstrap + Thin-Registry Follow-Through + Universal Port 43 WHOIS Fallback
    */
   async function getDomainRdap(d) {
     const tld = d.split('.').pop().toLowerCase();
@@ -216,12 +408,28 @@ export async function handle({ request, env, ctx, url }) {
           }
         }
         if (rdapBase) {
-          const cleanBase = rdapBase.endsWith('/') ? rdapBase : `${rdapBase}/`; const target = `${cleanBase}domain/${encodeURIComponent(d)}`; const regRes = await fetchWithTimeout(target, 2800, { headers }); if (regRes) { rawRdap = await regRes.json(); try { fetchedOrigin = new URL(target).origin; } catch {} } } } } catch {}  if (!rawRdap) { try { const fallbackRes = await fetchWithTimeout(`https://rdap.org/domain/${encodeURIComponent(d)}`, 2500, { headers });
+          const cleanBase = rdapBase.endsWith('/') ? rdapBase : `${rdapBase}/`;
+          const target = `${cleanBase}domain/${encodeURIComponent(d)}`;
+          const regRes = await fetchWithTimeout(target, 2800, { headers });
+          if (regRes) {
+            rawRdap = await regRes.json();
+            try { fetchedOrigin = new URL(target).origin; } catch {}
+          }
+        }
+      }
+    } catch {}
+
+    if (!rawRdap) {
+      try {
+        const fallbackRes = await fetchWithTimeout(`https://rdap.org/domain/${encodeURIComponent(d)}`, 2500, { headers });
         if (fallbackRes) rawRdap = await fallbackRes.json();
       } catch {}
     }
 
     if (!rawRdap) {
+      const whoisFallback = await getDomainWhoisFallback(d);
+      if (whoisFallback) return whoisFallback;
+
       return {
         available: false,
         registrar: 'Unavailable (Protected by Registry Privacy)',
@@ -660,7 +868,8 @@ export async function handle({ request, env, ctx, url }) {
     queryDNS(domain, 'NS'),
     queryDNS(domain, 'MX'),
     queryDNS(domain, 'TXT'),
-    queryDNS(`autodiscover.${domain}`, 'CNAME'), queryDNS(`_dmarc.${domain}`, 'TXT'),
+    queryDNS(`autodiscover.${domain}`, 'CNAME'),
+    queryDNS(`_dmarc.${domain}`, 'TXT'),
     getM365TenantInfo(domain)
   ]);
 

@@ -13,7 +13,6 @@ const fileListLabel = document.getElementById("ip-file-list-label");
 const clearBtn = document.getElementById("ip-clear-btn");
 const mapperPanel = document.getElementById("ip-mapper-panel");
 const output = document.getElementById("ip-intel-output");
-const loadingOverlay = document.getElementById("ip-loading-overlay");
 
 const abuseKeyInput = document.getElementById("ip-abuse-key-input");
 const abuseKeySaveBtn = document.getElementById("ip-abuse-key-save");
@@ -94,11 +93,21 @@ abuseKeyClearBtn?.addEventListener("click", () => {
 
 // ---------------- Loading Overlay ----------------
 
+let loaderActive = false;
+
 function toggleIpLoading(show, subtitle = "Fetching IP Intelligence...") {
-  if (!loadingOverlay) return;
-  const subEl = loadingOverlay.querySelector(".loading-subtitle");
-  if (subEl && subtitle) subEl.textContent = subtitle;
-  loadingOverlay.classList.toggle("hidden", !show);
+  if (!window.SiteLoader) return;
+  if (show) {
+    if (!loaderActive) {
+      loaderActive = true;
+      window.SiteLoader.show(subtitle);
+    } else {
+      window.SiteLoader.update(subtitle);
+    }
+  } else if (loaderActive) {
+    loaderActive = false;
+    window.SiteLoader.hide();
+  }
 }
 
 // ---------------- Persistent State (Survives Tab Discard) ----------------

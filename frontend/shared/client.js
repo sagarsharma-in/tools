@@ -12,12 +12,18 @@ export function esc(value) {
 }
 
 export function cleanDomain(raw) {
-  return String(raw || "")
-    .trim()
-    .toLowerCase()
+  let s = String(raw || "").trim().toLowerCase();
+
+  // Extract domain if user pasted an email (e.g. "user@example.com", "mailto:user@example.com", or "Name <user@example.com>")
+  if (s.includes("@")) {
+    s = s.split("@").pop().replace(/[>\s]+$/g, "");
+  }
+
+  return s
     .replace(/^(https?:\/\/)?(www\.)?/, "")
     .split("/")[0]
-    .split("?")[0];
+    .split("?")[0]
+    .replace(/\.+$/, "");
 }
 
 export function formatList(items, emptyText = "No record found") {
