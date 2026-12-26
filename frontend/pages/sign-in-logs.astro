@@ -1,0 +1,252 @@
+---
+import ToolLayout from "../../tools/ToolLayout.astro";
+---
+<ToolLayout slug="sign-in-logs">
+  <div class="tool-panel">
+    <form id="ip-intel-form">
+      <textarea
+        class="tool-textarea"
+        id="ip-unified-input"
+        autocomplete="off"
+        rows="6"
+        placeholder="Enter a single IPv4/IPv6, paste a list of IPs, paste CSV/TSV/JSON/log text, or upload one or more sign-in log files below..."
+        spellcheck="false"
+      ></textarea>
+
+      <div class="tool-actions" style="margin-top: 0.75rem; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+        <div class="tool-actions">
+          <button type="submit" class="btn btn--primary" id="ip-run-btn">Run</button>
+          <label class="act-btn" for="ip-log-files" style="cursor: pointer;">
+            Upload file(s)
+            <input
+              type="file"
+              id="ip-log-files"
+              accept=".csv,.tsv,.json,.txt,.log,text/csv,text/tab-separated-values,application/json,text/plain"
+              multiple
+              hidden
+            />
+          </label>
+          <button type="button" class="act-btn" id="ip-clear-btn">Clear</button>
+        </div>
+        <span id="ip-file-list-label" style="font-size: 0.85rem; color: var(--muted);"></span>
+      </div>
+
+      <div class="ip-privacy-box">
+        <h2>Privacy &amp; local storage</h2>
+        <label class="ip-privacy-choice">
+          <input type="checkbox" id="ip-allow-proxycheck" autocomplete="off" />
+          Allow secondary threat checks with proxycheck.io when primary coverage is incomplete
+        </label>
+        <p class="tool-hint">Off by default and not saved. Only the checked public IP is sent. The provider is used only if configured with address logging disabled; its <a href="https://proxycheck.io/privacy/" target="_blank" rel="noopener noreferrer">privacy policy</a> describes other processing. Enable only if your organization's policy permits it.</p>
+        <label class="ip-privacy-choice">
+          <input type="checkbox" id="ip-remember-analysis" autocomplete="off" />
+          Remember this analysis on this device for up to 24 hours
+        </label>
+        <p class="tool-hint">Off by default. Saved results may include usernames, filenames and sign-in events in unencrypted browser storage. Enable only on a trusted device if your organization's policy permits it. Only completed analyses are saved.</p>
+        <div id="ip-restore-panel" class="ip-restore-panel" hidden>
+          <strong>Continue your previous analysis?</strong>
+          <p id="ip-restore-info" class="tool-hint"></p>
+          <div class="tool-actions">
+            <button type="button" class="act-btn act-btn--primary" id="ip-restore-btn">Restore analysis</button>
+            <button type="button" class="act-btn" id="ip-delete-analysis">Delete saved analysis</button>
+          </div>
+        </div>
+        <div class="tool-actions" style="margin-top:0.75rem">
+          <button type="button" class="act-btn" id="ip-clear-saved">Clear saved data</button>
+        </div>
+        <p class="tool-hint">Clears this tool's analysis, inputs and API key, including saved copies. Does not remove downloaded reports or browser history.</p>
+        <p id="ip-privacy-status" class="tool-hint" role="status" aria-live="polite"></p>
+      </div>
+
+      <details class="byok-box" id="ip-byok-box">
+        <summary>
+          <span>Optional: AbuseIPDB API Key (Bring Your Own Key)</span>
+          <span id="ip-byok-badge" class="badge badge--muted">Not set</span>
+        </summary>
+        <div class="byok-body">
+          <p class="tool-hint" style="margin: 0 0 0.6rem 0;">
+            Enter your AbuseIPDB key for 60-day reputation results. The key is kept in memory unless you explicitly choose to remember it. It is sent over HTTPS through our Cloudflare Worker to AbuseIPDB for the requested checks. Manual verification links remain available without a key.
+          </p>
+          <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;">
+            <input
+              type="password"
+              id="ip-abuse-key-input"
+              class="tool-input"
+              placeholder="Paste your AbuseIPDB v2 API key..."
+              autocomplete="off"
+              spellcheck="false"
+              style="flex: 1; min-width: 240px;"
+            />
+            <button type="button" class="act-btn act-btn--primary" id="ip-abuse-key-save">Use key</button>
+            <button type="button" class="act-btn" id="ip-abuse-key-clear">Remove</button>
+          </div>
+          <label class="ip-privacy-choice">
+            <input type="checkbox" id="ip-remember-key" autocomplete="off" />
+            Remember my API key on this device
+          </label>
+          <p class="tool-hint">Optional. Saved keys are not encrypted by this tool and remain until removed. Do not enable on shared computers.</p>
+        </div>
+      </details>
+    </form>
+
+    <p class="tool-hint" style="margin-top: 0.85rem;">
+      <strong>100% offline log processing:</strong> All CSV/TSV/JSON/TXT parsing, column mapping, timezone conversion, and username grouping happen locally in your browser—usernames and log files never leave your device. Only unique public IP addresses are sent for external lookups. Provider data reflects current observations, not necessarily the time of a historical sign-in. Geolocation is approximate.
+    </p>
+  </div>
+
+  <div id="ip-mapper-panel" hidden></div>
+  <div id="ip-intel-output" aria-live="polite"></div>
+</ToolLayout>
+
+<script>
+  import "../../tools/scripts/ip-intel.js";
+</script>
+
+<style>
+  .ip-privacy-box {
+    margin-top: 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 1rem;
+    background: var(--bg);
+  }
+  .ip-privacy-box h2 { font-size: 1rem; margin-bottom: 0.5rem; }
+  .ip-privacy-choice {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin-top: 0.65rem;
+    font-size: 0.9rem;
+  }
+  .ip-privacy-choice input { margin-top: 0.25rem; accent-color: var(--accent-fill); }
+  .ip-restore-panel {
+    margin-top: 0.75rem;
+    padding: 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+  }
+  .ip-restore-panel[hidden] { display: none; }
+  .ip-restore-panel .tool-actions { margin-top: 0.65rem; }
+
+  /* BYOK AbuseIPDB box */
+  .byok-box {
+    margin-top: 0.9rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 0.55rem 0.85rem;
+    background: var(--surface-alt, rgba(148, 163, 184, 0.06));
+  }
+  .byok-box summary {
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    list-style: none;
+  }
+  .byok-box summary::-webkit-details-marker {
+    display: none;
+  }
+  .byok-body {
+    margin-top: 0.7rem;
+    padding-top: 0.7rem;
+    border-top: 1px solid var(--line);
+  }
+
+  /* Inline expanded IP row & column filters */
+  :global(.signin-row-clickable) {
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+  :global(.signin-row-clickable:hover) {
+    background-color: rgba(148, 163, 184, 0.09);
+  }
+  :global(.signin-row-expanded) {
+    background-color: rgba(148, 163, 184, 0.05);
+  }
+  :global(.ip-inline-panel) {
+    padding: 1rem 1.1rem;
+    border-left: 3px solid var(--accent, #eab308);
+    background: var(--surface);
+    border-radius: 0 10px 10px 0;
+  }
+  :global(.dark .ip-inline-panel) {
+    background: var(--surface);
+  }
+  :global(.col-filter-input) {
+    width: 100%;
+    min-width: 90px;
+    padding: 0.3rem 0.45rem;
+    font-size: 0.78rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    color: inherit;
+    font-weight: 400;
+  }
+  :global(.dark .col-filter-input) {
+    background: var(--bg);
+    border-color: var(--line);
+  }
+  :global(.verify-links-bar) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px dashed var(--line);
+    align-items: center;
+  }
+
+  /* Tor purple badge */
+  :global(.badge--tor) {
+    background-color: #f3e8ff !important;
+    color: #6b21a8 !important;
+    border: 1px solid #d8b4fe;
+    font-weight: 700;
+  }
+  :global([data-theme="dark"] .badge--tor) {
+    background-color: #581c87 !important;
+    color: #f3e8ff !important;
+    border-color: #9333ea;
+  }
+
+  /* Larger, easier-to-read typography for long sign-in reports */
+  :global(.signin-table) {
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+  :global(.signin-table th) {
+    font-size: 0.84rem;
+    letter-spacing: 0.03em;
+  }
+  :global(.signin-table td) {
+    padding-top: 0.85rem;
+    padding-bottom: 0.85rem;
+  }
+  :global(.signin-table .prop-row__meta),
+  :global(.ip-inline-panel .prop-row__meta) {
+    font-size: 0.88rem !important;
+    color: var(--muted);
+    margin-top: 0.2rem;
+  }
+  :global(.dark .signin-table .prop-row__meta),
+  :global(.dark .ip-inline-panel .prop-row__meta) {
+    color: var(--muted);
+  }
+  :global(.ip-inline-panel) {
+    font-size: 0.95rem;
+    line-height: 1.55;
+  }
+  :global(.ip-inline-panel .status-card__label) {
+    font-size: 0.8rem;
+    letter-spacing: 0.04em;
+  }
+  :global(#ip-intel-output .alert-box) {
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+</style>

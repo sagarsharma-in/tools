@@ -1,0 +1,31 @@
+---
+import ToolLayout from "../../tools/ToolLayout.astro";
+---
+<ToolLayout slug="bounce">
+  <div class="tool-panel">
+    <form id="bounce-form">
+      <textarea
+        class="tool-textarea"
+        id="bounce-input"
+        rows="9"
+        placeholder="Paste the full bounce / Non-Delivery Report (NDR) text or SMTP error line here (e.g. 550 5.7.1, 550 5.1.1, 451 4.7.500, Diagnostic-Code)..."
+        spellcheck="false"
+        required
+      ></textarea>
+      <div class="tool-actions" style="margin-top: 0.75rem;">
+        <button type="submit" class="btn btn--primary" id="bounce-btn">Decode bounce</button>
+        <button type="button" class="act-btn" id="bounce-sample-btn">Load sample NDR</button>
+        <button type="button" class="act-btn" id="bounce-clear-btn">Clear</button>
+      </div>
+    </form>
+    <p class="tool-hint">
+      Text parsing runs entirely in your browser. If an IP address or domain appears in the bounce message, you can optionally run a quick blacklist check against it.
+    </p>
+  </div>
+
+  <div id="bounce-output" aria-live="polite"></div>
+</ToolLayout>
+
+<script>
+  import "../../tools/scripts/bounce.js";
+</script>

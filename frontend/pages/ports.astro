@@ -1,0 +1,28 @@
+---
+import ToolLayout from "../../tools/ToolLayout.astro";
+---
+<ToolLayout slug="ports">
+  <div class="tool-panel">
+    <form class="tool-form" id="ports-form">
+      <input
+        type="text"
+        class="tool-input"
+        id="ports-host-input"
+        placeholder="Enter a domain or mail server (e.g. example.com or imap.gmail.com)"
+        autocomplete="off"
+        spellcheck="false"
+        required
+      />
+      <button type="submit" class="btn btn--primary" id="ports-btn">Test ports &amp; TLS</button>
+    </form>
+    <p class="tool-hint">
+      Probes live TCP/TLS connections on ports <strong>993</strong> (IMAPS), <strong>465</strong> (SMTPS), <strong>587</strong> (Submission), and <strong>995</strong> (POP3S), and checks MTA-STS, TLS-RPT, and DANE TLSA records. Enter a root domain for transport security policies, or a mail server hostname (like <code>outlook.office365.com</code> or <code>imap.gmail.com</code>) to test client ports.
+    </p>
+  </div>
+
+  <div id="ports-output" aria-live="polite"></div>
+</ToolLayout>
+
+<script>
+  import "../../tools/scripts/ports.js";
+</script>

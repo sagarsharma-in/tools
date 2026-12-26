@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import { readReceivingAuth, readReceivingTransport } from '../worker/lib/received-auth.js';
+import { handleEmail } from '../worker/email.js';
+import { handle } from '../worker/api/email-test.js';
+const from='sender@gmail.com';
+const receiver='mx.cloudflare.net';
+const auth=`${receiver}; dkim=pass header.d=gmail.com; dmarc=pass header.from=gmail.com policy.dmarc=none; spf=none (no SPF for HELO; spf=fail) smtp.helo=mail.example.com; spf=pass (authorized sender) smtp.mailfrom=${from}; arc=none smtp.remote-ip=2607:f8b0:4864:20::735`;
+const parsed=readReceivingAuth(auth,from);
+assert.equal(parsed.spf,'pass'); assert.equal(parsed.spfHelo,'none'); assert.equal(parsed.spfScope,'mailfrom'); assert.equal(parsed.spfDomain,'gmail.com'); assert.equal(parsed.connectingIp,'2607:f8b0:4864:20::735');
+assert.equal(readReceivingAuth(`${receiver}; spf=pass smtp.helo=mail.example.com; spf=fail smtp.mailfrom=${from}`,from).spf,'fail');
+assert.equal(readReceivingAuth(`${receiver}; spf=pass smtp.helo=mail.example.com`,from).spf,'unknown');
+assert.equal(readReceivingAuth(`${receiver}; spf=pass smtp.helo=mail.example.com`,'').spfScope,'helo');
+assert.equal(readReceivingAuth(`${receiver}; spf=pass smtp.mailfrom=${from}; spf=fail smtp.mailfrom=${from}`,from).spf,'unknown');
+assert.equal(readReceivingAuth(`${receiver}; dkim=fail header.d=example.com; dkim=pass header.d=gmail.com`,from).dkim,'pass');
+assert.equal(readReceivingAuth(`${receiver}; dkim=fail reason="; dkim=pass"`,from).dkim,'fail');
+assert.equal(readReceivingAuth(`${receiver}; spf=fail (unterminated`,from).source,null);
+assert.equal(readReceivingAuth('other.example; spf=pass',from).source,null);
+assert.equal(readReceivingAuth(`${receiver}; spf=pass; dkim=pass; dmarc=pass`,from).spfScope,'unspecified');
+console.log('PASS receiver SPF scope, contradictory results, comments, quoted values, multiple DKIM signatures and null sender');
+const received='from mail.example.com (mail.example.com [2607:f8b0:4864:20::735]) by cloudflare-email.net (Cloudflare) with ESMTP id test; Fri, 25 Dec 2026 12:00:00 +0000';
+assert.equal(readReceivingTransport(received).tlsStatus,'unknown');
+assert.equal(readReceivingTransport(received).connectingIp,parsed.connectingIp);
+assert.equal(readReceivingTransport(received.replace('with ESMTP','with ESMTPS')).tlsStatus,'confirmed');
+assert.equal(readReceivingTransport(received.replace('with ESMTP','with ESMTP (version=TLS1_3 cipher=TEST)')).tlsStatus,'confirmed');
+assert.equal(readReceivingTransport(received.replace('with ESMTP','with ESMTP (TLS not used)')).tlsStatus,'unencrypted');
+assert.equal(readReceivingTransport('from x (by cloudflare-email.net with ESMTPS) by other.example with ESMTP; now').tlsStatus,'unknown');
+console.log('PASS receiving-hop TLS confirmed, explicit unencrypted, unknown and spoofed trace');
+const id='check-'+'b'.repeat(32); let stored;
+const env={EMAIL_TESTS:{async put(k,v,o){stored=JSON.parse(v);assert.equal(o.expirationTtl,3600);},async get(){return JSON.stringify(stored);}}};
+async function capture(first=auth, hop=received, extra='') {
+ const raw=`Authentication-Results: ${first}\r\nReceived: ${hop}\r\n${extra}From: ${from}\r\nSubject: Synthetic test\r\n\r\nBODY_SECRET`;
+ await handleEmail({to:`${id}@tools.sagarsharma.in`,from,raw,headers:new Headers({'Authentication-Results':`${receiver}; spf=fail; dkim=fail; dmarc=fail`})},env);
+ assert(!JSON.stringify(stored).includes('BODY_SECRET'));
+}
+let calls=[];
+globalThis.fetch=async input=>{const u=new URL(String(input));calls.push(u);const name=u.searchParams.get('name');const type=u.searchParams.get('type');if(name==='gmail.com'&&type==='TXT')return Response.json({Status:0,Answer:[{type:16,data:'"v=spf1 redirect=_spf.google.com"'}]});if(type==='PTR')return Response.json({Status:0,Answer:[{type:12,data:'mail.example.com.'}]});return Response.json({Status:3,Answer:[]});};
+async function read(){const request=new Request('https://example.test/tools/api/email-test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});const res=await handle({request,env,url:new URL(request.url)});assert.equal(res.headers.get('Cache-Control'),'no-store');return res.json();}
+await capture(auth,received,'Received: from x by other.example with ESMTPS; now\r\nAuthentication-Results: mx.cloudflare.net; spf=fail; dkim=fail; dmarc=fail\r\n');
+assert.equal(stored.spf,'pass');assert.equal(stored.usedTls,null);assert.equal(stored.tlsStatus,'unknown');
+let report=await read();assert.equal(report.emailData.spfVerdict,'pass');assert.equal(report.score,100);assert.deepEqual(report.fixes,[]);assert(report.limitations.some(x=>x.includes('TLS could not be verified')));assert.deepEqual(report.serverHealth.publishedSpf,['v=spf1 redirect=_spf.google.com']);assert.equal(report.serverHealth.ipRblReport.type,'IPv6 Address');assert.equal(report.serverHealth.ipRblReport.target,parsed.connectingIp);
+await capture(auth,received.replace('with ESMTP','with ESMTP (TLS not used)'));report=await read();assert.equal(report.score,90);assert(report.fixes.some(x=>x.includes('unencrypted')));
+await capture(auth.replace('spf=pass (authorized sender)','spf=fail (unauthorized sender)'),received);report=await read();assert.equal(report.score,75);assert(report.fixes.some(x=>x.includes('SPF: FAIL')));
+await capture('other.example; spf=pass; dkim=pass; dmarc=pass',received,`Authentication-Results: ${auth}\r\nARC-Authentication-Results: i=1; ${auth}\r\nReceived-SPF: pass\r\n`);report=await read();assert.equal(report.emailData.spfVerdict,'unknown');assert.equal(report.score,null);
+stored.diagnosticVersion=2;stored.spfVerdict='pass';stored.usedTls=true;report=await read();assert.equal(report.emailData.spfVerdict,'unknown');assert.equal(report.serverHealth.tlsStatus,'unknown');assert.equal(report.score,null);
+console.log('PASS raw-header precedence, Gmail redirect, IPv6 reputation, provisional score, true SPF failure, explicit TLS penalty and legacy report handling');
