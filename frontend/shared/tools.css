@@ -739,8 +739,8 @@ details.tech-box[open] > summary::after { content: "Hide details"; }
 .tool-shell .col-filter-input { color: var(--text); background: var(--bg); border-color: var(--line); font-size: .875rem; }
 .tool-shell .col-filter-input::placeholder { color: var(--muted); opacity: 1; }
 .tool-shell .external-link-note { font-size: .875rem; color: var(--muted); line-height: 1.5; margin: -.75rem 0 1.25rem; }
-a[data-external-mark="true"]::after { content: " ↗"; font-size: .85em; }
-a[data-external-link="http"]::after { content: " ↗ (HTTP)"; font-size: .8em; }
+main a[data-external-mark="true"]:not(:where(header.site-header a, nav a, .icon-btn))::after { content: " ↗"; font-size: .85em; }
+main a[data-external-link="http"]:not(:where(header.site-header a, nav a, .icon-btn))::after { content: " ↗ (HTTP)"; font-size: .8em; }
 .tool-shell .registration-help { border: 1px solid var(--line); border-left: 3px solid var(--accent-fill); border-radius: var(--radius-sm); padding: 1rem; background: var(--surface); margin: 0 0 1rem; overflow-wrap: anywhere; }
 .tool-shell .registration-help p { margin: .35rem 0; line-height: 1.55; }
 .tool-shell .tool-choice { display: flex; align-items: flex-start; gap: .5rem; margin-top: .85rem; font-size: .9rem; }

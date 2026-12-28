@@ -342,9 +342,10 @@ export function initAdminQuiz() {
 
 // External navigation is explicit; do not send referrers or give the destination
 // access to the opener. Applies to dynamically rendered diagnostic results too.
-export function wireExternalLinks(root = document) {
+export function wireExternalLinks(root = document.querySelector('main')) {
+  if (!root) return;
   function mark(a) {
-    if (!a?.matches?.('a[href]')) return;
+    if (!a?.matches?.('main a[href]') || a.closest('header.site-header, nav')) return;
     let u;
     try { u = new URL(a.getAttribute('href'), location.href); } catch { return; }
     if (!['https:', 'http:'].includes(u.protocol) || u.origin === location.origin) { delete a.dataset.externalLink; delete a.dataset.externalMark; return; }
@@ -352,8 +353,11 @@ export function wireExternalLinks(root = document) {
     rel.delete('opener'); rel.add('noopener'); rel.add('noreferrer');
     a.setAttribute('rel', [...rel].join(' '));
     a.setAttribute('referrerpolicy','no-referrer');
-    a.dataset.externalLink = u.protocol === 'http:' ? 'http' : 'https';
-    if (!/[↗]$/.test(a.textContent.trim())) a.dataset.externalMark = 'true';
+    const label = a.innerText?.trim();
+    const textLink = label && !a.matches('.icon-btn');
+    if (textLink) a.dataset.externalLink = u.protocol === 'http:' ? 'http' : 'https';
+    else delete a.dataset.externalLink;
+    if (textLink && !label.endsWith('↗')) a.dataset.externalMark = 'true';
     else delete a.dataset.externalMark;
     if (!a.title) a.title = u.protocol === 'http:' ? 'External website — unencrypted HTTP' : 'External website: '+u.hostname;
   }
